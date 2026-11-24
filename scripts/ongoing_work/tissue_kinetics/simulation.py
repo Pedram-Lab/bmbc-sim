@@ -16,7 +16,7 @@ from astropy import units as u
 from astropy import constants as const
 
 import ngsolve as ngs
-from pydantic import field_validator
+from pydantic import Field, field_validator
 
 import bmbcsim
 from bmbcsim.meshing.tissue_io import WALLS, tissue_names
@@ -108,6 +108,10 @@ class ECM(ConfigGroup):
     # the localized buffer; None = all of them. ecm_total is unchanged, so fewer
     # targets means more buffer per target.
     local_target: list[int] | None = None
+    # Alternative to local_target for large subsets: this fraction of the synapses,
+    # drawn at random from the config seed. The draws are nested (the 1/4 subset is
+    # part of the 1/2 subset) and saved as local_target.npy in the run directory.
+    local_fraction: float | None = Field(default=None, gt=0, le=1)
     # Parametrized by (kf, Kd) rather than (kf, kr): the on-rate kf is a property of
     # the molecules, while Kd = kr / kf is the affinity the buffer sweeps scan, so kr
     # is the one to derive.
@@ -381,10 +385,18 @@ def run(cfg: Config) -> None:
         ecm_init, ecm_ca_init = ecm_cfg.ecm_total - ecm_ca_equilibrium, ecm_ca_equilibrium
 
         if ecm_cfg.local_width is not None:
-            buffer_centers = all_centers
+            if ecm_cfg.local_target is not None and ecm_cfg.local_fraction is not None:
+                raise ValueError("set ecm.local_target or ecm.local_fraction, not both")
+            target = np.arange(len(all_centers))
             if ecm_cfg.local_target is not None:
-                buffer_centers = all_centers[
-                    _check_indices(ecm_cfg.local_target, len(all_centers), "ecm.local_target")]
+                target = _check_indices(ecm_cfg.local_target, len(all_centers), "ecm.local_target")
+            elif ecm_cfg.local_fraction is not None:
+                # Prefix of one seeded permutation, so smaller fractions are subsets of
+                # larger ones; its own stream, so the synapse placement is untouched.
+                order = np.random.default_rng([cfg.seed, 1]).permutation(len(all_centers))
+                target = np.sort(order[:max(1, round(ecm_cfg.local_fraction * len(all_centers)))])
+            np.save(result_dir / "local_target.npy", target)
+            buffer_centers = all_centers[target]
             print(f"  Localized ECM on {len(buffer_centers)}/{len(all_centers)} synapses, "
                   f"sigma {ecm_cfg.local_width}")
 

@@ -1,0 +1,31 @@
+# Localized-buffer sweep at the unmodified ECS diffusivity (Config default 0.7 um2 / ms).
+# Companion of dose_response_sweep.yaml, whose localized runs used the calibrated
+# 0.8279 um2 / ms. All synapses fire; the buffer sits in Gaussians (sigma = local_width)
+# on all, half or a quarter of them (ecm.local_fraction, nested random subsets).
+# ecm_total is the ECS mean and stays fixed, so fewer buffered synapses means
+# proportionally more buffer at each of them.
+# 2 doses x 2 widths x 3 fractions x 3 ECS ratios = 36 runs.
+# Run: uv run scripts/ongoing_work/tissue_kinetics/sweep.py --config-name local_buffer_sweep
+defaults:
+  - cluster: local
+  - _self_
+
+cluster:
+  n_workers: 12   # runs in flight at any time
+
+result_root: results/local-buffer-sweep
+
+base:
+  n_threads: 3   # 12 runs x 3 threads = the box's 36 physical cores
+  diffusion:
+    # What the tortuosity formula gives at 0.7 um2 / ms; pinned as in the other sweeps.
+    boundary_permeability: "0.0390625 um / ms"
+  ecm:
+    enabled: true
+
+sweep:
+  ecm.ecm_total: ["0.3 mM", "1.0 mM"]
+  ecm.local_width: ["1 um", "0.5 um"]
+  ecm.local_fraction: [1.0, 0.5, 0.25]
+  geometry.ecs_ratio: [0.1, 0.17, 0.25]
+seeds: 1
