@@ -1,0 +1,33 @@
+# Dose-response sweep on the calibrated-diffusivity setup.
+# Same settings as the buffered case of calibrated_diffusivity_sweep.yaml (calibrated
+# ECS diffusivity, pinned boundary permeability, default kd/kf), varying the buffer
+# amount (ecm_total = ECS mean) and its placement: uniform, or Gaussians
+# (sigma = local_width) on every active synapse.
+# NOTE: 0.8279 um2/ms was calibrated at ecm_total 1.0 mM and is kept for every dose.
+# 5 buffer settings x 3 ECS ratios = 15 runs.
+# Run: uv run scripts/ongoing_work/tissue_kinetics/sweep.py --config-name dose_response_sweep
+defaults:
+  - cluster: local
+  - _self_
+
+cluster:
+  n_workers: 8   # runs in flight at any time
+
+result_root: results/dose-response-sweep
+
+base:
+  diffusion:
+    diffusivity_ecs: "0.8279 um2 / ms"
+    boundary_permeability: "0.0390625 um / ms"
+  ecm:
+    enabled: true
+
+sweep:
+  "ecm.ecm_total, ecm.local_width":
+    - ["0.3 mM", null]     # uniform
+    - ["1.0 mM", null]
+    - ["3.0 mM", null]
+    - ["0.3 mM", "1 um"]   # localized at the synapses
+    - ["1.0 mM", "1 um"]
+  geometry.ecs_ratio: [0.1, 0.17, 0.25]
+seeds: 1
