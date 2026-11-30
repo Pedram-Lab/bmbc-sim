@@ -1,0 +1,31 @@
+# Mechanics on the calibrated-diffusivity setup: 1 mM uniform buffer, two condensation
+# strengths k (mechanics.ecm_ca_condensation) x 3 ECS ratios = 6 runs. The mechanics-off
+# twins are the 1 mM uniform runs of dose_response_sweep.yaml (same protocol).
+#
+# Choice of k: the ECS wants to swell by k x (depletion of bound buffer); the tissue
+# transmits ~55 % of that (static solves, all three ECS ratios, 2026-11-18). The twins'
+# ECS-mean depletion peaks at 0.16 / 0.13 / 0.11 mM (ecs 0.1 / 0.17 / 0.25), so
+#   medium  k = 1 / mM -> ECS volume +6..9 % at peak   (Ca-free gel = 1.6 x resting volume)
+#   high    k = 4 / mM -> ECS volume +25..35 % at peak (Ca-free gel = 3.3 x resting volume)
+# (the Config default 0.25 / mM is the low regime: +2 %).
+# Run: uv run scripts/ongoing_work/tissue_kinetics/sweep.py --config-name mech_coupling_sweep
+defaults:
+  - cluster: local
+  - _self_
+
+result_root: results/mech-coupling-sweep
+
+base:
+  n_threads: 6   # 6 runs x 6 threads = the box's 36 physical cores
+  diffusion:
+    diffusivity_ecs: "0.8279 um2 / ms"
+    boundary_permeability: "0.0390625 um / ms"
+  ecm:
+    enabled: true
+  mechanics:
+    enabled: true
+
+sweep:
+  mechanics.ecm_ca_condensation: ["1 / mM", "4 / mM"]
+  geometry.ecs_ratio: [0.1, 0.17, 0.25]
+seeds: 1
