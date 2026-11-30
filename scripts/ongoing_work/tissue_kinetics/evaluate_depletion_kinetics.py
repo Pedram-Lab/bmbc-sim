@@ -11,11 +11,11 @@ run's dumped ``config.yaml``:
                          always shown in the middle panel.
 
 plus one depletion-side and one replenishment-side kinetics metric selected with
-``--metric`` (all four families are always written to the CSV; the switch only
+``--metric`` (default: time-constant; all four families are always written to the CSV; the switch only
 picks the plotted pair). Depletion metrics are measured from T0 to the minimum,
 replenishment metrics from the minimum onwards:
 
-  time (default)   t_95_*: time (ms) to the first crossing of 95% of the depth,
+  time             t_95_*: time (ms) to the first crossing of 95% of the depth,
                    i.e. C0 - 0.95*(C0 - C_min) on the way down and
                    C_min + 0.95*(C0 - C_min) on the way up, linearly interpolated
                    between samples. Depth-independent, so best for comparing the
@@ -349,7 +349,7 @@ def parse_args():
     p.add_argument("--order", type=int, nargs="+", metavar="POS",
                    help="Permutation of the parameter positions after natural sorting (0-based), "
                         "e.g. '--order 2 0 1' puts the third parameter first")
-    p.add_argument("--metric", choices=FAMILIES, default="time",
+    p.add_argument("--metric", choices=FAMILIES, default="time-constant",
                    help="Kinetics metric family to plot around the minimum-[Ca] panel "
                         "(the CSV always holds all of them). Default: %(default)s")
     p.add_argument("--split-ecs", action="store_true",
