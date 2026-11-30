@@ -74,6 +74,7 @@ class Uptake(ConfigGroup):
     # (this mesh). Calibrated together with time_step: total Ca decays with
     # ~15e3 * (extrusion_time + 3.3 * time_step) = 500 ms at ~1.2 mM total Ca (5 us, 17 us).
     # Retune when changing time_step, the cell mesh or the buffer.
+    extrusion: bool = True   # False: no extrusion, the cell keeps all the Ca it takes up
     extrusion_time: Quantity("us") = "17 us"
     extrusion_saturation: Quantity("mM") = "2.0 mM"
 
@@ -87,6 +88,7 @@ class Buffer(ConfigGroup):
     = 75); at 1e8 the unbound rest is extruded right away and the peak drops by 7 %.
     """
 
+    enabled: bool = True   # False: no buffer, all cell Ca is free
     concentration: Quantity("mM") = "15 mM"
     kd: Quantity("uM") = "1 uM"
     kf: Quantity("1 / (M s)") = "1.0e9 / (M s)"
@@ -150,13 +152,14 @@ def run(cfg: Config) -> None:
     cell.add_diffusion(ca, diff.diffusivity_cyto)
 
     # --- Mobile buffer in the cell ---
-    zero = 0.0 * u.mmol / u.L
-    buffer, buffer_complex = sim.add_species("buffer"), sim.add_species("buffer_complex")
-    cell.initialize_species(buffer, buf.concentration)
-    cell.initialize_species(buffer_complex, zero)
-    cell.add_diffusion(buffer, buf.diffusivity)
-    cell.add_diffusion(buffer_complex, buf.diffusivity)
-    cell.add_reaction(reactants=[ca, buffer], products=[buffer_complex], k_f=buf.kf, k_r=buf.kr)
+    if buf.enabled:
+        zero = 0.0 * u.mmol / u.L
+        buffer, buffer_complex = sim.add_species("buffer"), sim.add_species("buffer_complex")
+        cell.initialize_species(buffer, buf.concentration)
+        cell.initialize_species(buffer_complex, zero)
+        cell.add_diffusion(buffer, buf.diffusivity)
+        cell.add_diffusion(buffer_complex, buf.diffusivity)
+        cell.add_reaction(reactants=[ca, buffer], products=[buffer_complex], k_f=buf.kf, k_r=buf.kr)
 
     # --- Ca2+ uptake, uniform over the membrane: Q = N * I / (2 F)  (factor 2 for Ca2+) ---
     faraday = const.e.si * const.N_A
@@ -175,12 +178,13 @@ def run(cfg: Config) -> None:
         temporal=nmdar_waveform,
     )
     membrane.add_transport(ca, uptake, ecs, cell)
-    extrusion = transport.ProportionalFlux(
-        flux=upt.extrusion_saturation * cell.volume / upt.extrusion_time,
-        saturation=upt.extrusion_saturation,
-        depletion=0.0 * u.mmol / u.L,
-    )
-    membrane.add_transport(ca, extrusion, cell, ecs)
+    if upt.extrusion:
+        extrusion = transport.ProportionalFlux(
+            flux=upt.extrusion_saturation * cell.volume / upt.extrusion_time,
+            saturation=upt.extrusion_saturation,
+            depletion=0.0 * u.mmol / u.L,
+        )
+        membrane.add_transport(ca, extrusion, cell, ecs)
 
     # --- Robin BC: transport from external reservoir into the bath ---
     boundary_permeability = diff.boundary_permeability

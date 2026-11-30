@@ -1,0 +1,17 @@
+# bath_sweep.yaml without the cell's buffer and extrusion: all the Ca2+ the cell takes
+# up stays free and stays in the cell. Everything else (time step included) as there.
+# Run: uv run scripts/ongoing_work/neuron_bath/sweep.py --config-name bath_bare_sweep
+defaults:
+  - cluster: local
+  - _self_
+
+result_root: results/neuron-bath-bare-sweep
+
+base:
+  uptake:
+    extrusion: false
+  buffer:
+    enabled: false
+
+sweep:
+  diffusion.ca_ecs: ["2.0 mM", "1.2 mM", "0.8 mM"]
