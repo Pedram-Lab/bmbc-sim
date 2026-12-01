@@ -1,0 +1,19 @@
+# bath_sweep.yaml without extrusion: the cell keeps all the Ca2+ it takes up, most of
+# it bound to the buffer. Everything else as there, except for the time step.
+# Run: uv run scripts/ongoing_work/neuron_bath/sweep.py --config-name bath_buffer_sweep
+defaults:
+  - cluster: local
+  - _self_
+
+result_root: results/neuron-bath-buffer-sweep
+
+base:
+  # Without the buffer-extrusion interplay nothing needs the 5 us step of bath_sweep;
+  # 0.5 ms is the tissue-kinetics step for the same influx waveform.
+  time_step: "0.5 ms"
+  record_interval_factor: 20   # 10 ms records
+  uptake:
+    extrusion: false
+
+sweep:
+  diffusion.ca_ecs: ["2.0 mM", "1.2 mM", "0.8 mM"]
