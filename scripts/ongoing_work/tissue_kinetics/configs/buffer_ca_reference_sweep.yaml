@@ -1,0 +1,23 @@
+# No-buffer reference for buffer_ca_sweep.yaml at the lower bath Ca (same protocol,
+# same pinned influx law). 2 baths x 3 ECS ratios = 6 runs.
+# Run: uv run scripts/ongoing_work/tissue_kinetics/sweep.py --config-name buffer_ca_reference_sweep
+defaults:
+  - cluster: local
+  - _self_
+
+cluster:
+  n_workers: 6
+
+result_root: results/buffer-ca-reference
+
+base:
+  n_threads: 3
+  diffusion:
+    boundary_permeability: "0.0390625 um / ms"
+  synapse:
+    saturation: "1.3 mM"
+
+sweep:
+  diffusion.ca_ecs: ["0.9 mM", "0.5 mM"]
+  geometry.ecs_ratio: [0.1, 0.17, 0.25]
+seeds: 1
