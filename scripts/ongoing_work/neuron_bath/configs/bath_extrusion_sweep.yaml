@@ -1,0 +1,25 @@
+# bath_sweep.yaml without the cell's buffer: all the Ca2+ in the cell is free. The
+# extrusion is slowed down to the decay time of the buffered cell (506-524 ms in
+# bath_sweep), so the free cell Ca2+ has the same time course at ~15000x the height.
+# Everything else as there, except for the time step.
+# Run: uv run scripts/ongoing_work/neuron_bath/sweep.py --config-name bath_extrusion_sweep
+defaults:
+  - cluster: local
+  - _self_
+
+result_root: results/neuron-bath-extrusion-sweep
+
+base:
+  # The cell Ca2+ is the same at 0.5 ms, but the bath side is not: the solver adds the
+  # extruded Ca2+ to the membrane vertices after the diffusion solve, so the recorded
+  # bath Ca2+ at the membrane is too high by ~8 uM per ms of time step (2.0 mM bath,
+  # where the true rise is ~1.1 uM). 20 us leaves +0.16 uM.
+  time_step: "20 us"
+  record_interval_factor: 500   # 10 ms records
+  uptake:
+    extrusion_time: "515 ms"
+  buffer:
+    enabled: false
+
+sweep:
+  diffusion.ca_ecs: ["2.0 mM", "1.2 mM", "0.8 mM"]
